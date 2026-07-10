@@ -2,7 +2,7 @@
 
 AI Spend Radar 是一个 30 天产品验证项目，定位是：**Track your AI tool subscriptions before they eat your profit.**
 
-Day 2 版本已经可以公开使用 Calculator、复制聚合摘要、导出 CSV，并提交免费的 AI Stack Review 产品研究意向。所有公开页面使用英文，场景和金额均明确标注为 Example 或 Estimated。
+Day 3 版本已经打通 Free Audit 真实提交：表单会提交聚合成本、潜在节省、重叠和 cut-list 摘要，并可写入 Supabase REST endpoint；本地提供 SQLite 接收器用于闭环 QA。
 
 - 公开站点：[https://x6689.github.io/ai-spend-radar/](https://x6689.github.io/ai-spend-radar/)
 - GitHub：[https://github.com/X6689/ai-spend-radar](https://github.com/X6689/ai-spend-radar)
@@ -16,8 +16,11 @@ Day 2 版本已经可以公开使用 Calculator、复制聚合摘要、导出 CS
 - CSV 导出
 - `/audit`：Free Audit 产品研究表单
 - `/privacy`：与当前 MVP 行为一致的隐私说明
-- 可配置 `NEXT_PUBLIC_FEEDBACK_ENDPOINT` POST JSON 提交
-- 未配置 endpoint 时提供 mailto 与 Copy Audit Request fallback
+- `/audit` 提交 email、monthlyTotal、annualTotal、potentialSavings、overlapSummary、cutListSummary、notes 和 createdAt
+- 有 Calculator localStorage 时使用实际聚合结果，没有时使用表单月支出估计
+- 可配置 Supabase REST endpoint 与公开 anon key
+- endpoint 缺失或失败时提供 mailto 与 Copy Audit Request fallback
+- 本地 SQLite 接收器用于验证真实写入
 - 轻量 analytics event 接口
 - 零依赖 Node 计算测试脚本
 
@@ -25,7 +28,7 @@ Day 2 版本已经可以公开使用 Calculator、复制聚合摘要、导出 CS
 
 - Next.js 16、React 19、TypeScript strict mode
 - Tailwind CSS 4
-- localStorage
+- localStorage、Supabase PostgreSQL（正式 schema）与 Node SQLite（本地 QA）
 - Lucide React
 - ESLint
 - Node 原生 assert 测试
@@ -37,7 +40,13 @@ Day 2 版本已经可以公开使用 Calculator、复制聚合摘要、导出 CS
 ```powershell
 cd E:\AI_Spend_Radar
 npm install
-Copy-Item .env.example .env.local
+npm run feedback:server
+```
+
+另开一个终端：
+
+```powershell
+cd E:\AI_Spend_Radar
 npm run dev
 ```
 
@@ -59,9 +68,10 @@ npm run build
 
 ```text
 NEXT_PUBLIC_FEEDBACK_ENDPOINT=
+NEXT_PUBLIC_FEEDBACK_API_KEY=
 ```
 
-该变量会暴露给浏览器，只能填写无需秘密密钥的公开接收端点。接收端需要允许站点来源的 CORS，并接受 `POST` JSON。
+两项都会进入浏览器，只能使用 Supabase anon key，绝不能使用 service-role key。运行 [supabase/schema.sql](supabase/schema.sql) 后，将 endpoint 设为 `/rest/v1/ai_spend_radar_submissions`。
 
 ## 页面路由
 
@@ -81,6 +91,8 @@ src/
   lib/spend.ts              金额、overlap、cut list 和 CSV 纯函数
   lib/analytics.ts          轻量事件接口
   lib/feedback.ts           endpoint、timeout、mailto 与复制能力
+scripts/local-feedback-server.mjs  本地 SQLite 只写接收器
+supabase/schema.sql         Supabase 表、RLS 与 insert-only policy
 scripts/test-spend.mjs      10 项可重复计算测试
 docs/
   DAY_01_REPORT.md
@@ -103,7 +115,7 @@ outputs/                    本地 QA 产物，不提交到 Git
 - 只使用 USD
 - overlap 检测依赖有限的本地工具名称规则
 - 清理浏览器数据会删除 localStorage 内容
-- 未配置 endpoint 时 Audit 不会自动上传
+- GitHub Pages 的真实提交依赖已配置且在线的 endpoint
 - analytics 尚未连接第三方平台
 
 ## 部署

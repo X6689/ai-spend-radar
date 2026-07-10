@@ -46,6 +46,8 @@ export type CutListItem = {
   potentialSavings: number;
 };
 
+export const SUBSCRIPTIONS_STORAGE_KEY = "ai-spend-radar-subscriptions-v1";
+
 const overlapRuleGroups = [
   {
     group: "AI Chat",

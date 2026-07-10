@@ -5,6 +5,13 @@ import { type FormEvent, useRef, useState } from "react";
 import { FallbackActions } from "@/components/FallbackActions";
 import { trackEvent } from "@/lib/analytics";
 import { submitAudit } from "@/lib/feedback";
+import {
+  buildCutList,
+  detectOverlaps,
+  monthlyEquivalent,
+  SUBSCRIPTIONS_STORAGE_KEY,
+  type Subscription,
+} from "@/lib/spend";
 
 const roles = [
   "Indie hacker",
@@ -61,6 +68,60 @@ function formatAudit(data: Record<string, string | boolean>) {
   ].join("\n");
 }
 
+function calculatorSummary(fallbackMonthly: number) {
+  try {
+    const stored = window.localStorage.getItem(SUBSCRIPTIONS_STORAGE_KEY);
+    const subscriptions = stored ? (JSON.parse(stored) as unknown) : [];
+
+    if (Array.isArray(subscriptions) && subscriptions.length > 0) {
+      const valid = subscriptions as Subscription[];
+      const overlaps = detectOverlaps(valid);
+      const cutList = buildCutList(valid, overlaps);
+      const monthlyTotal = valid.reduce(
+        (total, subscription) => total + monthlyEquivalent(subscription),
+        0,
+      );
+      const potentialSavings = cutList.reduce(
+        (total, item) => total + item.potentialSavings,
+        0,
+      );
+
+      return {
+        monthlyTotal,
+        annualTotal: monthlyTotal * 12,
+        potentialSavings,
+        overlapSummary:
+          overlaps.length > 0
+            ? overlaps
+                .map(
+                  (overlap) =>
+                    `${overlap.group}: ${overlap.tools
+                      .map((tool) => tool.toolName || "Unnamed tool")
+                      .join(", ")}`,
+                )
+                .join("; ")
+            : "No rule-based overlaps found in calculator data.",
+        cutListSummary: cutList
+          .map(
+            (item) =>
+              `${item.subscription.toolName || "Unnamed tool"}: ${item.recommendation}`,
+          )
+          .join("; "),
+      };
+    }
+  } catch {
+    // Use the high-level form estimate when local calculator data is unavailable.
+  }
+
+  return {
+    monthlyTotal: fallbackMonthly,
+    annualTotal: fallbackMonthly * 12,
+    potentialSavings: 0,
+    overlapSummary: "Not calculated; no saved calculator data was available.",
+    cutListSummary: "Not calculated; no saved calculator data was available.",
+  };
+}
+
 export function AuditForm() {
   const [status, setStatus] = useState<FormStatus>("idle");
   const [content, setContent] = useState("");
@@ -91,15 +152,30 @@ export function AuditForm() {
       permissionToContact: formData.get("permissionToContact") === "on",
     };
     const nextContent = formatAudit(data);
+    const monthlySpend = Number(data.monthlySpend) || 0;
+    const summary = calculatorSummary(monthlySpend);
 
     setContent(nextContent);
     setStatus("submitting");
 
     try {
       const response = await submitAudit({
-        type: "audit_request",
-        data,
-        submittedAt: new Date().toISOString(),
+        email: data.email,
+        monthlyTotal: summary.monthlyTotal,
+        annualTotal: summary.annualTotal,
+        potentialSavings: summary.potentialSavings,
+        overlapSummary: summary.overlapSummary,
+        cutListSummary: summary.cutListSummary,
+        notes: nextContent,
+        createdAt: new Date().toISOString(),
+        name: data.name,
+        role: data.role,
+        subscriptionCount: data.subscriptionCount,
+        useCase: data.useCase,
+        problem: data.problem,
+        result: data.result,
+        toolList: data.toolList,
+        permissionToContact: data.permissionToContact,
       });
       setStatus(response.delivery === "endpoint" ? "success" : "fallback");
       trackEvent("audit_submitted", { delivery: response.delivery });
@@ -112,11 +188,10 @@ export function AuditForm() {
     return (
       <div className="rounded-lg border border-[#bfd1ba] bg-[#eff6ec] p-6">
         <CheckCircle2 aria-hidden="true" size={28} className="text-[#315335]" />
-        <h2 className="mt-4 text-xl font-bold">Thank you. Your research request was sent.</h2>
-        <p className="mt-2 text-sm leading-6 text-[#536653]">
-          This helps us learn which cost insights matter most. It is not a promise
-          of a completed audit or an automatic subscription change.
-        </p>
+        <h2 className="mt-4 text-xl font-bold">
+          Audit request received. We&apos;ll review the summary and reply if it&apos;s a
+          fit.
+        </h2>
       </div>
     );
   }
@@ -273,8 +348,8 @@ export function AuditForm() {
         {status === "submitting" ? "Submitting..." : "Submit research request"}
       </button>
       <p className="mt-4 text-xs leading-5 text-[#697267]">
-        Without a configured endpoint, no data is uploaded. You will be offered an
-        email draft and Copy Audit Request instead.
+        This high-level summary is stored only after you submit. If delivery fails,
+        you can copy the audit request. Do not include sensitive credentials.
       </p>
     </form>
   );

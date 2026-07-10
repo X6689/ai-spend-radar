@@ -28,7 +28,7 @@ export default function PrivacyPage() {
           {[
             {
               title: "Calculator data",
-              body: "Subscription entries stay in this browser using localStorage. They are not uploaded unless you separately and explicitly submit an audit research request.",
+              body: "Subscription entries stay in this browser using localStorage. When you explicitly submit an audit request, the form sends calculated totals plus overlap and cut-list summaries. Project notes and the full local subscription records are not uploaded.",
             },
             {
               title: "Audit research request",
@@ -40,7 +40,7 @@ export default function PrivacyPage() {
             },
             {
               title: "Analytics status",
-              body: "Day 2 includes a lightweight event interface for development testing. No third-party analytics platform or hidden user profile is connected.",
+              body: "The MVP includes a lightweight event interface for development testing. No third-party analytics platform or hidden user profile is connected.",
             },
           ].map((item) => (
             <section key={item.title} className="border-b border-[#d7dcd5] py-6">

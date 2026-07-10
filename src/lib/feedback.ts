@@ -1,13 +1,20 @@
 const FEEDBACK_TIMEOUT_MS = 10_000;
 
 export type AuditPayload = {
-  type: "audit_request";
-  data: Record<string, string | boolean>;
-  submittedAt: string;
+  email: string;
+  monthlyTotal: number;
+  annualTotal: number;
+  potentialSavings: number;
+  overlapSummary: string;
+  cutListSummary: string;
+  notes: string;
+  createdAt: string;
+  [key: string]: string | number | boolean;
 };
 
 export async function submitAudit(payload: AuditPayload) {
   const endpoint = process.env.NEXT_PUBLIC_FEEDBACK_ENDPOINT?.trim();
+  const apiKey = process.env.NEXT_PUBLIC_FEEDBACK_API_KEY?.trim();
 
   if (!endpoint) {
     return { delivery: "fallback" as const };
@@ -19,7 +26,13 @@ export async function submitAudit(payload: AuditPayload) {
   try {
     const response = await fetch(endpoint, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        Prefer: "return=minimal",
+        ...(apiKey
+          ? { apikey: apiKey, Authorization: `Bearer ${apiKey}` }
+          : {}),
+      },
       body: JSON.stringify(payload),
       signal: controller.signal,
     });

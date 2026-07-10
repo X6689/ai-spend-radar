@@ -24,13 +24,12 @@ import {
   exampleSubscriptions,
   formatUsd,
   monthlyEquivalent,
+  SUBSCRIPTIONS_STORAGE_KEY,
   usageStatuses,
   type Subscription,
 } from "@/lib/spend";
 import { trackEvent } from "@/lib/analytics";
 import { copyText } from "@/lib/feedback";
-
-const STORAGE_KEY = "ai-spend-radar-subscriptions-v1";
 
 function newId() {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
@@ -65,7 +64,7 @@ export function SpendCalculator() {
   useEffect(() => {
     const restoreTask = window.setTimeout(() => {
       try {
-        const saved = window.localStorage.getItem(STORAGE_KEY);
+        const saved = window.localStorage.getItem(SUBSCRIPTIONS_STORAGE_KEY);
         if (saved) {
           const parsed: unknown = JSON.parse(saved);
           if (Array.isArray(parsed)) {
@@ -73,7 +72,7 @@ export function SpendCalculator() {
           }
         }
       } catch {
-        window.localStorage.removeItem(STORAGE_KEY);
+        window.localStorage.removeItem(SUBSCRIPTIONS_STORAGE_KEY);
       } finally {
         setHydrated(true);
       }
@@ -84,7 +83,10 @@ export function SpendCalculator() {
 
   useEffect(() => {
     if (hydrated) {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(subscriptions));
+      window.localStorage.setItem(
+        SUBSCRIPTIONS_STORAGE_KEY,
+        JSON.stringify(subscriptions),
+      );
     }
   }, [hydrated, subscriptions]);
 
@@ -182,7 +184,7 @@ export function SpendCalculator() {
     }
     setSubscriptions([]);
     setConfirmClear(false);
-    window.localStorage.removeItem(STORAGE_KEY);
+    window.localStorage.removeItem(SUBSCRIPTIONS_STORAGE_KEY);
   }
 
   function exportCsv() {

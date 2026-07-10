@@ -8,7 +8,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test:spend": "node --experimental-strip-types scripts/test-spend.mjs"
+    "test:spend": "node --experimental-strip-types scripts/test-spend.mjs",
+    "feedback:server": "node scripts/local-feedback-server.mjs"
   },
   "dependencies": {
     "lucide-react": "^1.24.0",
