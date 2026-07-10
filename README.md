@@ -4,6 +4,9 @@ AI Spend Radar 是一个 30 天产品验证项目，定位是：**Track your AI 
 
 Day 2 版本已经可以公开使用 Calculator、复制聚合摘要、导出 CSV，并提交免费的 AI Stack Review 产品研究意向。所有公开页面使用英文，场景和金额均明确标注为 Example 或 Estimated。
 
+- 公开站点：[https://x6689.github.io/ai-spend-radar/](https://x6689.github.io/ai-spend-radar/)
+- GitHub：[https://github.com/X6689/ai-spend-radar](https://github.com/X6689/ai-spend-radar)
+
 ## 当前功能
 
 - 英文 Landing Page、$167/月 Example stack 和 3 个 Example 用户场景
