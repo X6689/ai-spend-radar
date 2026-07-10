@@ -56,6 +56,8 @@ npm run dev
 npm run dev -- --port 3001
 ```
 
+本地 `.env.local` 可将 endpoint 指向 `http://127.0.0.1:8788/submissions`，数据保存在 `outputs/day03/ai-spend-radar-feedback.sqlite`。
+
 生产检查：
 
 ```powershell
