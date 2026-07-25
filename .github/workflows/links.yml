@@ -1,0 +1,83 @@
+name: Link Report
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build public HTML
+        run: npm run build
+
+      - name: Check source and public pages
+        uses: lycheeverse/lychee-action@v2.9.0
+        with:
+          fail: false
+          failIfEmpty: false
+          format: markdown
+          output: outputs/lychee/source-report.md
+          args: >-
+            --verbose
+            --no-progress
+            --max-retries 2
+            --timeout 20
+            --accept '200..=299,403,429'
+            --exclude 'https://www.tiktok.com/.*'
+            --exclude 'https://www.instagram.com/.*'
+            --exclude 'https://www.youtube.com/.*'
+            --exclude 'https?://(127\.0\.0\.1|localhost):[0-9]+/.*'
+            './README.md'
+            './docs/**/*.md'
+            'https://x6689.github.io/ai-spend-radar/'
+            'https://x6689.github.io/ai-spend-radar/calculator/'
+            'https://x6689.github.io/ai-spend-radar/audit/'
+
+      - name: Check generated HTML
+        uses: lycheeverse/lychee-action@v2.9.0
+        with:
+          fail: false
+          failIfEmpty: false
+          format: markdown
+          output: outputs/lychee/html-report.md
+          args: >-
+            --verbose
+            --no-progress
+            --max-retries 2
+            --timeout 20
+            --accept '200..=299,403,429'
+            --base-url 'https://x6689.github.io'
+            --exclude 'https://www.tiktok.com/.*'
+            --exclude 'https://www.instagram.com/.*'
+            --exclude 'https://www.youtube.com/.*'
+            --exclude 'https://x6689.github.io/ai-spend-radar/_next/static/.*'
+            --exclude 'https://x6689.github.io/#.*'
+            './out/**/*.html'
+
+      - name: Upload link report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: link-report
+          path: outputs/lychee/*.md
+          if-no-files-found: warn
+          retention-days: 14

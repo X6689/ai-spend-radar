@@ -38,6 +38,7 @@ yarn-error.log*
 
 # local QA artifacts (keep on disk, do not publish)
 /outputs/
+/.lighthouseci/
 
 # vercel
 .vercel

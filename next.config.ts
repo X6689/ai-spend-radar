@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
-const isGitHubPages = process.env.GITHUB_ACTIONS === "true";
+const isE2ETest = process.env.E2E_TEST === "true";
+const isGitHubPages =
+  process.env.GITHUB_ACTIONS === "true" && !isE2ETest;
 const repositoryName = process.env.GITHUB_REPOSITORY?.split("/")[1] ?? "";
 const basePath = isGitHubPages && repositoryName ? `/${repositoryName}` : "";
 
