@@ -1,0 +1,78 @@
+name: Lighthouse Report
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lighthouse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Lighthouse reports
+        continue-on-error: true
+        env:
+          E2E_TEST: "true"
+        run: npx --yes @lhci/cli@0.15.1 autorun
+
+      - name: Generate current Lighthouse fallback reports
+        continue-on-error: true
+        env:
+          E2E_TEST: "true"
+        run: |
+          mkdir -p outputs/lighthouse
+          npm run dev -- --hostname 127.0.0.1 --port 3101 > outputs/lighthouse/server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+
+          for attempt in {1..60}; do
+            if curl --fail --silent http://127.0.0.1:3101/ > /dev/null; then
+              break
+            fi
+            if [ "$attempt" -eq 60 ]; then
+              echo "Next.js did not become ready in time."
+              exit 1
+            fi
+            sleep 2
+          done
+
+          npx --yes lighthouse@13.4.1 http://127.0.0.1:3101/ \
+            --output=html --output=json \
+            --output-path=outputs/lighthouse/home \
+            --chrome-flags='--headless=new --no-sandbox'
+          npx --yes lighthouse@13.4.1 http://127.0.0.1:3101/calculator \
+            --output=html --output=json \
+            --output-path=outputs/lighthouse/calculator \
+            --chrome-flags='--headless=new --no-sandbox'
+          npx --yes lighthouse@13.4.1 http://127.0.0.1:3101/audit \
+            --output=html --output=json \
+            --output-path=outputs/lighthouse/audit \
+            --chrome-flags='--headless=new --no-sandbox'
+
+      - name: Upload Lighthouse reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-report
+          path: |
+            outputs/lighthouse
+            .lighthouseci
+          if-no-files-found: warn
+          retention-days: 14
